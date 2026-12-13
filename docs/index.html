@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>event-horizon-rs — Rust + WebAssembly 广义相对论黑洞光线追踪天文台</title>
+  <meta name="description" content="Pure-Rust Schwarzschild black hole relativistic ray-tracer compiled to WebAssembly: real-time RK4 null geodesics, Doppler-beamed accretion disk, Einstein photon ring, and interactive spacetime lensing." />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-ring" aria-hidden="true"></div>
+      <div>
+        <h1>event-horizon-rs <span class="rust-pill">Rust → WASM</span></h1>
+        <p class="subtitle">广义相对论史瓦西时空 RK4 零测地线追踪 · 相对论多普勒聚束 · 爱因斯坦光子环</p>
+      </div>
+    </div>
+
+    <div class="telemetry-strip">
+      <div class="tele-pill">
+        <span class="tele-label">渲染内核</span>
+        <span id="tele-engine" class="tele-val mono">Loading .wasm…</span>
+      </div>
+      <div class="tele-pill">
+        <span class="tele-label">帧耗时 / 光线速率</span>
+        <span id="tele-perf" class="tele-val mono">—</span>
+      </div>
+      <div class="tele-pill">
+        <span class="tele-label">视距 / 倾角</span>
+        <span id="tele-cam" class="tele-val mono">18.5 rₛ · 13°</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button id="pause-btn" class="btn btn-primary" type="button">⏸ 暂停吸积盘</button>
+      <button id="hd-btn" class="btn" type="button">✨ 渲染 960×600 高清帧</button>
+      <button id="snap-btn" class="btn" type="button">📸 导出 PNG</button>
+      <a class="btn btn-ghost" href="https://github.com/NPLMSHJTR/event-horizon-rs/releases" target="_blank" rel="noopener">原生 CLI 下载 ↗</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-panel">
+      <div class="viewport-frame">
+        <canvas id="bh-canvas" width="400" height="250" aria-label="Rust WebAssembly 广义相对论黑洞渲染视口"></canvas>
+        <div id="status-banner" class="status-banner">正在加载纯 Rust 编译的 event_horizon.wasm…</div>
+        <div class="viewport-hint">
+          鼠标左键拖拽 3D 环绕黑洞 · 滚轮缩放距离 r/rₛ · 所有像素由 Rust WASM 实时计算 RK4 弯曲时空光线
+        </div>
+      </div>
+
+      <div class="preset-strip" id="preset-bar"></div>
+
+      <div class="note-card">
+        <div class="note-head">
+          <strong id="note-title">史瓦西时空零测地线方程</strong>
+          <code class="formula-chip">d²r/dλ² = −(3/2)·rₛ·|L|²·r / r⁵ · b_crit = 3√3/2 rₛ</code>
+        </div>
+        <p id="note-body">
+          光线经过黑洞附近时沿弯曲时空测地线偏折：吸积盘背面的光被强引力弯折到黑洞阴影上方与下方，形成《星际穿越》卡冈图雅双环；同时高速旋转等离子体因相对论多普勒聚束效应 (I_obs ∝ g⁴)，迎面一侧炽热蓝白、退行一侧暗红。
+        </p>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>弯曲时空测地线剖面 (Rust 实时积分)</h2>
+          <span class="badge mono">b_crit = 2.598 rₛ</span>
+        </div>
+        <div class="geo-wrap">
+          <canvas id="geo-canvas" width="320" height="196"></canvas>
+        </div>
+        <div class="slider-group" style="margin-top: 10px; margin-bottom: 0;">
+          <div class="slider-row">
+            <label for="ctrl-impact">高亮探测光线瞄准距 b</label>
+            <span id="val-impact" class="mono">2.65 rₛ</span>
+          </div>
+          <input id="ctrl-impact" type="range" min="1.60" max="6.00" step="0.02" value="2.65" />
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2>相对论观测与相机控制</h2>
+          <span class="badge">零依赖 WASM</span>
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="ctrl-dist">观测距离 r (史瓦西半径 rₛ)</label>
+            <span id="val-dist" class="mono">18.5 rₛ</span>
+          </div>
+          <input id="ctrl-dist" type="range" min="6.0" max="36.0" step="0.5" value="18.5" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="ctrl-inc">轨道倾角 Inclination</label>
+            <span id="val-inc" class="mono">13°</span>
+          </div>
+          <input id="ctrl-inc" type="range" min="-82" max="82" step="1" value="13" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="ctrl-doppler">相对论多普勒聚束强度</label>
+            <span id="val-doppler" class="mono">1.00×</span>
+          </div>
+          <input id="ctrl-doppler" type="range" min="0" max="1.6" step="0.05" value="1.0" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="ctrl-gain">吸积盘辐射亮度</label>
+            <span id="val-gain" class="mono">1.45</span>
+          </div>
+          <input id="ctrl-gain" type="range" min="0.4" max="2.4" step="0.05" value="1.45" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <label for="ctrl-res">实时渲染分辨率</label>
+            <span id="val-res" class="mono">360×225</span>
+          </div>
+          <select id="ctrl-res" class="select-box">
+            <option value="256x160">极速 256×160 (60fps 交互)</option>
+            <option value="360x225" selected>均衡 360×225 (默认)</option>
+            <option value="480x300">高清 480×300 (桌面推荐)</option>
+          </select>
+        </div>
+
+        <div class="toggle-grid">
+          <label class="toggle-chip"><input id="chk-stars" type="checkbox" checked />引力透镜星空</label>
+          <label class="toggle-chip"><input id="chk-bloom" type="checkbox" checked />HDR 辉光泛光</label>
+          <label class="toggle-chip"><input id="chk-ring" type="checkbox" checked />光子环增强</label>
+          <label class="toggle-chip"><input id="chk-orbit" type="checkbox" />自动缓慢环绕</label>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

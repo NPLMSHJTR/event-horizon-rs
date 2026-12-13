@@ -1,0 +1,23 @@
+[package]
+name = "event-horizon-rs"
+version = "1.0.0"
+edition = "2021"
+authors = ["NPLMSHJTR"]
+description = "Zero-dependency pure-Rust Schwarzschild black hole relativistic ray-tracer compiling to both WebAssembly and multi-threaded native binaries."
+license = "MIT"
+repository = "https://github.com/NPLMSHJTR/event-horizon-rs"
+homepage = "https://nplmshjtr.github.io/event-horizon-rs/"
+
+[lib]
+name = "event_horizon"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "event-horizon"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "symbols"
