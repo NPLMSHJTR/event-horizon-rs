@@ -159,7 +159,12 @@ pub fn postprocess_hdr_to_rgba(
 ) {
     let n = width * height;
     if !bloom_enabled || width < 8 || height < 8 {
-        for (rgb, px) in hdr.chunks_exact(3).zip(rgba_out.chunks_exact_mut(4)) {
+        for (rgb, px) in hdr
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .zip(rgba_out.as_chunks_mut::<4>().0.iter_mut())
+        {
             px[0] = aces_to_srgb_u8(rgb[0]);
             px[1] = aces_to_srgb_u8(rgb[1]);
             px[2] = aces_to_srgb_u8(rgb[2]);
@@ -170,7 +175,12 @@ pub fn postprocess_hdr_to_rgba(
 
     // 1. Extract HDR bright glow above threshold 0.65
     let mut glow_a = vec![0.0_f32; n * 3];
-    for (rgb, out) in hdr.chunks_exact(3).zip(glow_a.chunks_exact_mut(3)) {
+    for (rgb, out) in hdr
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .zip(glow_a.as_chunks_mut::<3>().0.iter_mut())
+    {
         let (r, g, b) = (rgb[0], rgb[1], rgb[2]);
         let lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
         if lum > 0.65 {
